@@ -1,0 +1,105 @@
+import pandas as pd
+import numpy as np
+
+from database.repository import read_all_from_db
+
+
+def remove_duplicates(df: pd.DataFrame):
+    return df.drop_duplicates()
+
+def remove_columns(df: pd.DataFrame):
+    columns_to_remove = [
+        'solarradiation',
+        'solarenergy',
+        'windgust',
+        'visibility',
+        'preciptype',
+        'precipprob',
+        'severerisk',
+        'Time Stamp'
+    ]
+
+    return df.drop(columns=columns_to_remove, axis=1)
+
+
+def clear_noise(df:pd.DataFrame):
+    df = clear_noise_from_temp(df)
+    df = clear_noise_from_wind(df)
+    df = clear_noise_from_humidity(df)
+
+    return df
+
+def clear_noise_from_temp(df: pd.DataFrame):
+    min_temp = -30.2
+    max_temp = 56.7
+
+    df.loc[((df["temp"] > max_temp) | (df["temp"] < min_temp)), "temp"] = np.nan
+    return df
+
+def clear_noise_from_humidity(df: pd.DataFrame):
+    min_humidity = 0
+    max_humidity = 100
+
+    df.loc[((df["humidity"] > max_humidity) | (df["humidity"] < min_humidity)), "humidity"] = np.nan
+    return df
+
+def clear_noise_from_wind(df: pd.DataFrame):
+    min_windspeed = 0
+
+    selector = df["windspeed"] < min_windspeed
+
+    df.loc[selector, "windspeed"] = 0
+
+    return df
+
+def interpolate_data(df: pd.DataFrame):
+    df = interpolate_with_nearest_neighbors(df)
+    df = interpolate_with_linear_method(df)
+    return df
+
+def interpolate_with_nearest_neighbors(df: pd.DataFrame):
+    columns_to_interpolate = [
+        'temp',
+        'windspeed',
+        'winddir',
+        'feelslike',
+    ]
+
+    for col in columns_to_interpolate:
+        col_data = df[col]
+        col_data = col_data.interpolate(
+            method='nearest',
+            limit_direction='both'
+        )
+        df.loc[:, col] = col_data
+    return df
+
+def interpolate_with_linear_method(df: pd.DataFrame):
+    columns_to_interpolate = [
+        'sealevelpressure',
+        'cloudcover',
+        'humidity',
+        'dew',
+        'precip'
+    ]
+
+    for col in columns_to_interpolate:
+        col_data = df[col]
+        col_data = col_data.interpolate(
+            method='linear',
+            limit_direction='both'
+        )
+        df.loc[:, col] = col_data
+    return df
+
+def clean_data():
+    df = read_all_from_db()
+    df = remove_duplicates(df)
+    df = remove_columns(df)
+    df = clear_noise(df)
+    df = interpolate_data(df)
+    return df
+
+if __name__ == '__main__':
+    df_to_train = clean_data()
+    pass
