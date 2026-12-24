@@ -1,5 +1,4 @@
 import json
-from pydoc import resolve
 
 from sqlalchemy import create_engine
 
@@ -47,6 +46,7 @@ def read_all_weather_df() -> pd.DataFrame:
 
 def write_all_weather_df_to_db():
     weather_df = read_all_weather_df()
+    weather_df['datetime'] = pd.to_datetime(weather_df['datetime'])
     weather_df.to_sql(weather_table, engine, if_exists='replace', index=False)
 
 def read_all_load_df(verbose: bool = False) -> pd.DataFrame:
@@ -68,14 +68,26 @@ def read_all_load_df(verbose: bool = False) -> pd.DataFrame:
 
 def write_all_load_df_to_db():
     load_df = read_all_load_df(verbose=True)
+    load_df['Time Stamp'] = pd.to_datetime(load_df['Time Stamp'])
     load_df.to_sql(load_table, engine, if_exists='replace', index=False)
     pass
 
-if __name__ == '__main__':
-    # df = read_all_load_df(verbose=True)
-    # write_all_weather_df_to_db()
-    # write_all_load_df_to_db()
-    read_all_load_df()
+def read_all_weather_from_db() -> pd.DataFrame:
+    query = f'SELECT * FROM {weather_table}'
+    return pd.read_sql(query, con=engine)
+
+def read_all_load_from_db() -> pd.DataFrame:
+    query = f'SELECT * FROM {load_table}'
+    return pd.read_sql(query, con=engine)
     pass
-# df_test = read_df('../../Training/Weather Data/weather_2018.csv')
-# df_test.to_sql(weather_table, engine, if_exists='replace', index=False)
+
+def read_all_from_db() -> pd.DataFrame:
+    query = f'SELECT * FROM {weather_table} w LEFT JOIN {load_table} l ON w.datetime = l."Time Stamp"'
+    return pd.read_sql(query, con=engine)
+
+    pass
+
+if __name__ == '__main__':
+    df = read_all_from_db()
+    pass
+
