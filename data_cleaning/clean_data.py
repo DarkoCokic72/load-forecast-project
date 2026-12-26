@@ -94,12 +94,42 @@ def interpolate_with_linear_method(df: pd.DataFrame):
         df.loc[:, col] = col_data
     return df
 
+def add_time_periodicity(df: pd.DataFrame):
+    dates = df['datetime']
+    hours = np.array([x.hour for x in dates])
+
+    hours_in_day = 24
+    df['hoursin'] = np.sin(hours * 2 * np.pi / hours_in_day)
+    df['hourcos'] = np.cos(hours * 2 * np.pi / hours_in_day)
+
+    days = np.array([x.day_of_year for x in dates])
+    hours_in_year = 365.25 * hours_in_day
+
+    df['yearhoursin'] = np.sin(days * 2 * np.pi / hours_in_year)
+    df['yearhourcos'] = np.cos(days * 2 * np.pi / hours_in_year)
+
+    return df
+
+def reorder_columns(df: pd.DataFrame):
+    columns = df.columns
+    columns =columns.to_list()
+    load_str = ''
+    for i, col in enumerate(columns):
+        if col == 'Load':
+            load_str = columns.pop(i)
+            break
+    columns.append(load_str)
+    return df[columns]
+    pass
+
 def clean_data():
     df = read_all_from_db()
     df = remove_duplicates(df)
     df = remove_columns(df)
     df = clear_noise(df)
     df = interpolate_data(df)
+    df = add_time_periodicity(df)
+    df = reorder_columns(df)
     return df
 
 if __name__ == '__main__':
