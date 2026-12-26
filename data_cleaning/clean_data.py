@@ -5,7 +5,7 @@ from database.repository import read_all_from_db
 
 
 def remove_duplicates(df: pd.DataFrame):
-    return df.drop_duplicates()
+    return df.drop_duplicates(subset=["datetime"])
 
 def remove_columns(df: pd.DataFrame):
     columns_to_remove = [
@@ -65,6 +65,8 @@ def interpolate_with_nearest_neighbors(df: pd.DataFrame):
         'windspeed',
         'winddir',
         'feelslike',
+        'snow',
+        'snowdepth'
     ]
 
     for col in columns_to_interpolate:
@@ -120,11 +122,27 @@ def reorder_columns(df: pd.DataFrame):
             break
     columns.append(load_str)
     return df[columns]
+
+def add_missing_periods(df: pd.DataFrame):
+    full_range = pd.date_range(
+        start=df["datetime"].min(),
+        end=df["datetime"].max(),
+        freq="h",
+    )
+
+    df_complete = (
+        df.set_index("datetime")
+        .reindex(full_range)
+        .rename_axis("datetime")
+        .reset_index()
+    )
+    return df_complete
     pass
 
 def clean_data():
     df = read_all_from_db()
     df = remove_duplicates(df)
+    df = add_missing_periods(df)
     df = remove_columns(df)
     df = clear_noise(df)
     df = interpolate_data(df)
