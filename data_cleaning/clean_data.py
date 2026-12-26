@@ -16,7 +16,9 @@ def remove_columns(df: pd.DataFrame):
         'preciptype',
         'precipprob',
         'severerisk',
-        'Time Stamp'
+        'uvindex',
+        'Time Stamp',
+        'conditions'
     ]
 
     return df.drop(columns=columns_to_remove, axis=1)
