@@ -18,7 +18,10 @@ def remove_columns(df: pd.DataFrame):
         'severerisk',
         'uvindex',
         'Time Stamp',
-        'conditions'
+        'conditions',
+        # 'snow',
+        # 'snowdepth',
+        # 'precip',
     ]
 
     return df.drop(columns=columns_to_remove, axis=1)
@@ -84,6 +87,7 @@ def interpolate_with_linear_method(df: pd.DataFrame):
         'cloudcover',
         'humidity',
         'dew',
+        'Load',
         'precip'
     ]
 
@@ -148,6 +152,7 @@ def clean_data():
     df = interpolate_data(df)
     df = add_time_periodicity(df)
     df = reorder_columns(df)
+    df.drop(columns=['datetime'], axis=1, inplace=True)
     return df
 
 if __name__ == '__main__':
